@@ -5,20 +5,22 @@
  *
  * Layers, bottom to top:
  *  1. Paper.
- *  2. A grid of abstract letter forms, 6 x 10, spread evenly over the
- *     whole canvas, one form to a cell. Every form is made of two real
- *     letters of Inter Black, each cut to a band of its height and
- *     mirrored, turned over or laid on its side, then fused into one
- *     shape and scaled to fill its cell, so the page looks as if it is
- *     trying to say something and never does.
+ *  2. A grid of abstract letter forms, 4 x 13, spread evenly over the
+ *     whole canvas, one form to a cell. The 52 forms are the 52 letters
+ *     of Inter Black, A-Z and a-z, each used once, upright and never
+ *     flipped, all at one size like set type. Each is cut to a band of
+ *     its height and a slice of its width, so the page looks as if
+ *     it is trying to say something and never does. Every form has its
+ *     own colour, chosen from fourteen hues to contrast with the two
+ *     threads that cross it; where a form lies on the body it is printed
+ *     in a lighter shade of that colour.
  *  3. The human figure from data/background.jpg, in black line only.
- *  4. Long organic cotton threads in warm colours, contrasting with the
- *     cool forms. One thread runs along every row and one down every
- *     column: it wraps each form it reaches all the way round, often
- *     more than once, cutting across it between turns, then travels on
- *     to the next, so every form is
- *     tied to its neighbours horizontally and vertically.
- *  5. Threads in many bright colours that trace the whole contour of
+ *  4. Long organic cotton threads. One runs along every row and two
+ *     down every column: each wraps every form it reaches, often more
+ *     than once, cutting across it between turns, then travels on to
+ *     the next, so every form is tied to its neighbours horizontally
+ *     and vertically.
+ *  5. Threads in many colours and thicknesses that trace the whole contour of
  *     the figure: every outline of its black line is followed end to
  *     end, most of them twice.
  *
@@ -46,19 +48,22 @@ final int     SEED         = 2026;
 final int PAPER = 0xFFF3EFE6;
 
 // ---------- THE GRID ----------
-final int   COLS = 6, ROWS = 10;               // 180 x 192 px cells: the grid fills the canvas
-final float FILL = 0.74;                       // a form fills this share of its cell
-final float JITTER = 0.05;                     // how far a form may sit off its cell's centre (x cell)
-final float TILT = 0.07;                       // and how far it may lean (radians)
-final String LETTERS = "ABCDEFGHJKMNPQRSUVWXYZabdefghkmnpqrsuy";
-final float BAND_MIN = 0.38, BAND_MAX = 0.6;   // share of a letter's height that is kept
-final float JOIN = 0.35;                        // how far the second piece overlaps the first (x its size)
-final float MIRROR = 0.5, TURN = 0.4;          // chance a letter is mirrored / turned over
-final float SIDEWAYS = 0.32;                   // chance a letter is laid on its side
-final float[] INK_ALPHAS = { 0.82, 0.92, 1.0 };
-final String[] FORM_COLORS   = { "#1d3bff", "#00a6d6", "#6a2cf0", "#00a36c", "#0f8f8f", "#3b2fb8" };   // cool
-final String[] THREAD_COLORS = { "#ff7a00", "#ffc400", "#ff1f8f", "#ff3b1d", "#ff9e2c", "#ff4fb8" };   // warm
-final String[] FIGURE_COLORS = { "#ff1f8f", "#ff7a00", "#ffc400", "#00c2e0", "#22c55e", "#6a2cf0", "#ff3b1d", "#1d3bff" };
+final int   COLS = 4, ROWS = 13;               // 52 cells, one for each letter: the grid fills the canvas
+final String LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";   // each used once
+final float CAP = 185;                         // the type size: cap height in px, the same for every letter
+final float BAND_MIN = 0.34, BAND_MAX = 0.52;  // share of a letter's height that is kept
+final float SLICE_MIN = 0.55, SLICE_MAX = 0.8; // and of its width
+final float JITTER = 0.06;                     // how far a form may sit off its cell's centre (x cell)
+final float[] INK_ALPHAS = { 0.86, 0.94, 1.0 };
+final float BODY_SHADE = 0.38;                 // a form's strength where it lies on the body (1 = no change)
+final float GAP_CLOSE = 14; 
+final float MIN_HUE_GAP = 45;                 // degrees of hue a form keeps from its threads' colours                   // px: breaks in the figure's line narrower than twice this count as closed
+// fourteen hues for the forms, used about equally; each form takes one that contrasts with its threads
+final String[] FORM_COLORS = { "#1d3bff", "#00a6d6", "#6a2cf0", "#00a36c", "#0f8f8f", "#ff7a00", "#ffc400",
+                               "#ff1f8f", "#e11d48", "#8bc34a", "#b06cff", "#ff4fb8", "#14b8a6", "#7a4a1f" };
+final String[] THREAD_COLORS = { "#ff7a00", "#ffc400", "#ff1f8f", "#ff3b1d", "#1d3bff", "#00b5d8", "#22c55e", "#6a2cf0" };
+final String[] FIGURE_COLORS = { "#ff1f8f", "#ff7a00", "#ffc400", "#00c2e0", "#22c55e", "#6a2cf0", "#ff3b1d", "#1d3bff",
+                                 "#14b8a6", "#e11d48", "#8bc34a", "#b06cff", "#ff9e2c", "#0f8f8f" };
 
 // ---------- THE FIGURE (pixels of the 1080 x 1920 drawing) ----------
 final float   DARK_MAX  = 110;                         // brightest a pixel may be and still count as black line
@@ -70,10 +75,10 @@ final float   SECOND_PASS = 1.0;                       // chance an outline is t
 // ---------- THREADS ----------
 final float CONTOUR_SPACING = 3;
 final float LETTER_MIN_LENGTH = 40;
-final int   PER_ROW = 1, PER_COL = 1;          // long threads along each row / down each column
-final float WRAP_MIN = 1.3, WRAP_MAX = 2.3;    // turns round each form it reaches
-final float SPREAD = 9;                        // how much wider each turn is than the last (px)
-final float OFFSET_MIN = 1, OFFSET_MAX = 7;    // distance kept from an outline (px)
+final int   PER_ROW = 1, PER_COL = 2;          // long threads along each row / down each column
+final float WRAP_MIN = 0.9, WRAP_MAX = 1.5;    // turns round each form it reaches
+final float SPREAD = 5;                        // how much wider each turn is than the last (px)
+final float OFFSET_MIN = 2, OFFSET_MAX = 8;    // distance kept from an outline (px)
 final float WOBBLE = 6;
 final float LIFT = 14;
 final float TRAVEL_TURN = 0.2;                 // how sharply a thread steers towards the next form
@@ -81,10 +86,12 @@ final int   PEEL_MIN = 12, PEEL_MAX = 60;
 final float STEP_LEN = 2.2, FLOW_SCALE = 0.006, FLOW_TURN = 0.2, CURL = 0.24;
 final int   SMOOTH = 3;
 final float TW_MIN = 2.4, TW_MAX = 3.6;        // grid threads
-final float FIG_TW_MIN = 2.4, FIG_TW_MAX = 3.6;// figure threads
+final float FIG_TW_MIN = 1.0, FIG_TW_MAX = 5.2;// figure threads: from fine to heavy
 final int   CHUNK = 12, OVERLAP = 10;
 
 PImage bg, figureImg;
+boolean[] onBody;                  // the body and its contour: forms are lighter here
+int[][] rowThread, colThread;      // the colour index of each row's and each column's threads
 boolean[] dark, figInk;
 java.awt.Font font;
 ArrayList<Form> forms = new ArrayList<Form>();
@@ -113,6 +120,7 @@ public void setup() {
     font = new java.awt.Font("SansSerif", java.awt.Font.BOLD, 1);
   }
   font = font.deriveFont(1000f);
+  findBody();
   buildGrid();
   traceForms();
   buildStrands();
@@ -330,59 +338,65 @@ class Form {
   int row, colIdx;
 }
 
-// one piece of a letter: mirrored, turned or laid down, then cut to a band
-java.awt.geom.Area piece(java.awt.font.FontRenderContext frc) {
-  char letter = LETTERS.charAt(floor(random(LETTERS.length())));
-  java.awt.Shape outline = font.createGlyphVector(frc, String.valueOf(letter)).getOutline();
-  java.awt.geom.Rectangle2D b = outline.getBounds2D();
-  java.awt.geom.AffineTransform own = new java.awt.geom.AffineTransform();
-  own.translate(b.getCenterX(), b.getCenterY());
-  if (random(1) < TURN) own.rotate(PI);
-  if (random(1) < MIRROR) own.scale(-1, 1);
-  if (random(1) < SIDEWAYS) own.rotate(random(1) < 0.5 ? HALF_PI : -HALF_PI);
-  own.translate(-b.getCenterX(), -b.getCenterY());
-  java.awt.geom.Area a = new java.awt.geom.Area(own.createTransformedShape(outline));
-  java.awt.geom.Rectangle2D ab = a.getBounds2D();
-  float f = random(BAND_MIN, BAND_MAX), h = (float) ab.getHeight();
-  int where = floor(random(3));
-  float top = (float) ab.getY() + (where == 0 ? 0 : where == 1 ? (1 - f) * h * 0.5 : (1 - f) * h);
-  a.intersect(new java.awt.geom.Area(new java.awt.geom.Rectangle2D.Float((float) ab.getX() - 50, top, (float) ab.getWidth() + 100, f * h)));
-  return a;
-}
-
 void buildGrid() {
   randomSeed(SEED + 9);
   java.awt.font.FontRenderContext frc = new java.awt.font.FontRenderContext(null, true, true);
   float cw = OUT_W / (float) COLS, ch = OUT_H / (float) ROWS;
+  float k = CAP / 727.0;                     // Inter's cap height is 727 units: one size for all
+  // the threads' colours come first, so each form can contrast with its own two
+  rowThread = new int[ROWS][PER_ROW];
+  colThread = new int[COLS][PER_COL];
+  for (int r = 0; r < ROWS; r++) for (int t = 0; t < PER_ROW; t++) rowThread[r][t] = floor(random(THREAD_COLORS.length));
+  for (int c = 0; c < COLS; c++) for (int t = 0; t < PER_COL; t++) colThread[c][t] = floor(random(THREAD_COLORS.length));
+  // every letter once, in a shuffled order
+  IntList order = new IntList();
+  for (int i = 0; i < LETTERS.length(); i++) order.append(i);
+  order.shuffle(this);
+  int[][] used = new int[ROWS][COLS];
+  int[] count = new int[FORM_COLORS.length];
   for (int r = 0; r < ROWS; r++) {
     for (int c = 0; c < COLS; c++) {
-      // two letter pieces, fused: the second sits against one side of the first
-      java.awt.geom.Area a = piece(frc);
-      java.awt.geom.Area p2 = piece(frc);
-      java.awt.geom.Rectangle2D b1 = a.getBounds2D(), b2 = p2.getBounds2D();
-      int side = floor(random(4));
-      double dx = 0, dy = 0;
-      if (side == 0) dx = b1.getMaxX() - b2.getMinX() - JOIN * b2.getWidth();      // to the right
-      if (side == 1) dx = b1.getMinX() - b2.getMaxX() + JOIN * b2.getWidth();      // to the left
-      if (side == 2) dy = b1.getMaxY() - b2.getMinY() - JOIN * b2.getHeight();     // below
-      if (side == 3) dy = b1.getMinY() - b2.getMaxY() + JOIN * b2.getHeight();     // above
-      if (side < 2) dy = b1.getCenterY() - b2.getCenterY() + random(-0.25, 0.25) * b1.getHeight();
-      else dx = b1.getCenterX() - b2.getCenterX() + random(-0.25, 0.25) * b1.getWidth();
-      p2.transform(java.awt.geom.AffineTransform.getTranslateInstance(dx, dy));
-      a.add(p2);
+      int idx = r * COLS + c;
+      if (idx >= order.size()) continue;
+      char letter = LETTERS.charAt(order.get(idx));
+      java.awt.geom.Area a = new java.awt.geom.Area(font.createGlyphVector(frc, String.valueOf(letter)).getOutline());
+      // keep a band of it: the top, the middle or the bottom
+      java.awt.geom.Rectangle2D ab = a.getBounds2D();
+      float f = random(BAND_MIN, BAND_MAX), h = (float) ab.getHeight();
+      int where = floor(random(3));
+      float top = (float) ab.getY() + (where == 0 ? 0 : where == 1 ? (1 - f) * h * 0.5 : (1 - f) * h);
+      // and a slice of its width: the left, the middle or the right
+      float g = random(SLICE_MIN, SLICE_MAX), wd = (float) ab.getWidth();
+      int across = floor(random(3));
+      float left = (float) ab.getX() + (across == 0 ? 0 : across == 1 ? (1 - g) * wd * 0.5 : (1 - g) * wd);
+      a.intersect(new java.awt.geom.Area(new java.awt.geom.Rectangle2D.Float(left, top, g * wd, f * h)));
       if (a.isEmpty()) continue;
-      java.awt.geom.Rectangle2D ab;
-      // scale it to fill its cell, centred, with a little looseness
       ab = a.getBounds2D();
-      float k = FILL * min(cw / (float) ab.getWidth(), ch / (float) ab.getHeight());
       java.awt.geom.AffineTransform place = new java.awt.geom.AffineTransform();
       place.translate((c + 0.5 + random(-JITTER, JITTER)) * cw, (r + 0.5 + random(-JITTER, JITTER)) * ch);
-      place.rotate(random(-TILT, TILT));
       place.scale(k, k);
       place.translate(-ab.getCenterX(), -ab.getCenterY());
       Form fm = new Form();
       fm.area = a.createTransformedArea(place);
-      float[] fc = rgb(FORM_COLORS[floor(random(FORM_COLORS.length))]);
+      // a colour that contrasts with this cell's threads, differs from its
+      // neighbours, and has been used least so far
+      int best = -1;
+      float bestScore = 1e9f;
+      for (int pass = 0; pass < 2 && best < 0; pass++) {
+        for (int i = 0; i < FORM_COLORS.length; i++) {
+          if ((c > 0 && used[r][c - 1] == i) || (r > 0 && used[r - 1][c] == i)) continue;
+          float gap = 999;
+          for (int t = 0; t < PER_ROW; t++) gap = min(gap, hueGap(FORM_COLORS[i], THREAD_COLORS[rowThread[r][t]]));
+          for (int t = 0; t < PER_COL; t++) gap = min(gap, hueGap(FORM_COLORS[i], THREAD_COLORS[colThread[c][t]]));
+          if (pass == 0 && gap < MIN_HUE_GAP) continue;
+          float score = count[i] + random(0, 0.9);
+          if (score < bestScore) { bestScore = score; best = i; }
+        }
+      }
+      if (best < 0) best = floor(random(FORM_COLORS.length));
+      count[best]++;
+      used[r][c] = best;
+      float[] fc = rgb(FORM_COLORS[best]);
       fm.col = new java.awt.Color((int) fc[0], (int) fc[1], (int) fc[2], round(INK_ALPHAS[floor(random(INK_ALPHAS.length))] * 255));
       fm.row = r;
       fm.colIdx = c;
@@ -391,16 +405,100 @@ void buildGrid() {
   }
 }
 
+// distance between two colours' hues, in degrees (0 - 180)
+float hueGap(String a, String b) {
+  float[] ca = rgb(a), cb = rgb(b);
+  float[] ha = java.awt.Color.RGBtoHSB((int) ca[0], (int) ca[1], (int) ca[2], null);
+  float[] hb = java.awt.Color.RGBtoHSB((int) cb[0], (int) cb[1], (int) cb[2], null);
+  float d = abs(ha[0] - hb[0]) * 360;
+  return min(d, 360 - d);
+}
+
+// Where the body is: flood the paper from the frame's edge without
+// slipping through small breaks in the line; what it cannot reach is
+// the body. The line itself and a little either side count as well.
+void findBody() {
+  int w = OUT_W, h = OUT_H, n = w * h;
+  float[] d = new float[n];
+  for (int i = 0; i < n; i++) d[i] = figInk[i] ? 0 : 99999;
+  chamfer(d, w, h);
+  boolean[] reached = new boolean[n];
+  int[] stack = new int[n];
+  int top = 0;
+  for (int x = 0; x < w; x++) { stack[top++] = x; stack[top++] = (h - 1) * w + x; }
+  for (int y = 0; y < h; y++) { stack[top++] = y * w; stack[top++] = y * w + w - 1; }
+  while (top > 0) {
+    int i = stack[--top];
+    if (reached[i] || d[i] < GAP_CLOSE) continue;
+    reached[i] = true;
+    int x = i % w;
+    if (x > 0) stack[top++] = i - 1;
+    if (x < w - 1) stack[top++] = i + 1;
+    if (i >= w) stack[top++] = i - w;
+    if (i < n - w) stack[top++] = i + w;
+    if (top > n - 8) top = n - 8;
+  }
+  float[] e = new float[n];
+  for (int i = 0; i < n; i++) e[i] = reached[i] ? 0 : 99999;
+  chamfer(e, w, h);
+  onBody = new boolean[n];
+  for (int i = 0; i < n; i++) onBody[i] = e[i] > GAP_CLOSE + 1.5 || d[i] < 6;
+}
+
+// two-pass chamfer distance transform, in place
+void chamfer(float[] d, int w, int h) {
+  for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+    int i = y * w + x;
+    float v = d[i];
+    if (x > 0) v = min(v, d[i - 1] + 1);
+    if (y > 0) {
+      v = min(v, d[i - w] + 1);
+      if (x > 0) v = min(v, d[i - w - 1] + 1.4142);
+      if (x < w - 1) v = min(v, d[i - w + 1] + 1.4142);
+    }
+    d[i] = v;
+  }
+  for (int y = h - 1; y >= 0; y--) for (int x = w - 1; x >= 0; x--) {
+    int i = y * w + x;
+    float v = d[i];
+    if (x < w - 1) v = min(v, d[i + 1] + 1);
+    if (y < h - 1) {
+      v = min(v, d[i + w] + 1);
+      if (x < w - 1) v = min(v, d[i + w + 1] + 1.4142);
+      if (x > 0) v = min(v, d[i + w - 1] + 1.4142);
+    }
+    d[i] = v;
+  }
+}
+
+// Paper, the forms (lighter where they lie on the body), then the figure.
 void drawBase(PGraphics pg) {
-  pg.background(PAPER);
-  pg.pushMatrix();
-  pg.scale(pg.width / (float) OUT_W);
-  java.awt.Graphics2D g2 = ((processing.awt.PGraphicsJava2D) pg).g2;
+  int sc = round(pg.width / (float) OUT_W);
+  PGraphics layer = createGraphics(pg.width, pg.height);
+  layer.beginDraw();
+  layer.clear();
+  java.awt.Graphics2D g2 = ((processing.awt.PGraphicsJava2D) layer).g2;
   g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+  g2.scale(sc, sc);
   for (Form fm : forms) {
     g2.setColor(fm.col);
     g2.fill(fm.area);
   }
+  layer.endDraw();
+  layer.loadPixels();
+  for (int y = 0; y < layer.height; y++) {
+    for (int x = 0; x < layer.width; x++) {
+      int i = y * layer.width + x;
+      int c = layer.pixels[i];
+      if ((c >>> 24) == 0 || !onBody[min(OUT_H - 1, y / sc) * OUT_W + min(OUT_W - 1, x / sc)]) continue;
+      layer.pixels[i] = (round((c >>> 24) * BODY_SHADE) << 24) | (c & 0xFFFFFF);
+    }
+  }
+  layer.updatePixels();
+  pg.background(PAPER);
+  pg.image(layer, 0, 0);
+  pg.pushMatrix();
+  pg.scale(sc);
   pg.image(figureImg, 0, 0, OUT_W, OUT_H);
   pg.popMatrix();
 }
@@ -510,7 +608,7 @@ void buildStrands() {
         if (ring != null) path.add(ring);
       }
       float y = (r + 0.5 + random(-0.3, 0.3)) * ch;
-      strands.add(longThread(path, ltr ? -40 : OUT_W + 40, y, ltr ? OUT_W + 40 : -40, y + random(-60, 60)));
+      strands.add(longThread(path, ltr ? -40 : OUT_W + 40, y, ltr ? OUT_W + 40 : -40, y + random(-60, 60), rowThread[r][t]));
     }
   }
   // down every column
@@ -522,8 +620,8 @@ void buildStrands() {
         Ring ring = at[down ? r : ROWS - 1 - r][c];
         if (ring != null) path.add(ring);
       }
-      float x = (c + 0.5 + random(-0.3, 0.3)) * cw;
-      strands.add(longThread(path, x, down ? -40 : OUT_H + 40, x + random(-60, 60), down ? OUT_H + 40 : -40));
+      float x = (c + (t + 1) / (float) (PER_COL + 1) + random(-0.12, 0.12)) * cw;
+      strands.add(longThread(path, x, down ? -40 : OUT_H + 40, x + random(-60, 60), down ? OUT_H + 40 : -40, colThread[c][t]));
     }
   }
   int gridThreads = strands.size();
@@ -552,7 +650,7 @@ void buildStrands() {
 }
 
 // One long thread: from (x0, y0) to each ring in turn, wrapping it, then on to (x1, y1).
-Strand longThread(ArrayList<Ring> path, float x0, float y0, float x1, float y1) {
+Strand longThread(ArrayList<Ring> path, float x0, float y0, float x1, float y1, int colourIdx) {
   float nz = random(1000);
   float off = random(OFFSET_MIN, OFFSET_MAX);
   ArrayList<float[]> pts = new ArrayList<float[]>();
@@ -573,7 +671,7 @@ Strand longThread(ArrayList<Ring> path, float x0, float y0, float x1, float y1) 
   Strand st = finish(pts, nz, TW_MIN, TW_MAX);
   st.start = random(0, GROW_FRAMES * 0.2);
   st.dur = GROW_FRAMES - st.start;
-  return colour(st, rgb(THREAD_COLORS[floor(random(THREAD_COLORS.length))]));
+  return colour(st, rgb(THREAD_COLORS[colourIdx]));
 }
 
 // Round a ring from index start, `turns` times in all, at a breathing
