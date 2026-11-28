@@ -5,18 +5,22 @@
  *
  * Layers, bottom to top:
  *  1. Paper.
- *  2. A page of writing that cannot be read. It is set like copy, in
- *     lines on a baseline grid: a large headline, a middle size, then
- *     body text, ragged on the right, with word spaces. Every character
- *     is a real letter of Inter Black, but each one is cut to a band
- *     of its height, and many are mirrored, turned over or laid on their side, so the page
- *     looks as if it is trying to say something and never does.
+ *  2. A grid of abstract letter forms, 6 x 10, spread evenly over the
+ *     whole canvas, one form to a cell. Every form is made of two real
+ *     letters of Inter Black, each cut to a band of its height and
+ *     mirrored, turned over or laid on its side, then fused into one
+ *     shape and scaled to fill its cell, so the page looks as if it is
+ *     trying to say something and never does.
  *  3. The human figure from data/background.jpg, in black line only.
- *  4. Organic cotton threads. Every written form is traced by its own
- *     thread in the colour opposite to its own (orange on blue, violet
- *     on yellow, and so on); the thread wraps the form's edge, travels
- *     to wrap one or two neighbours, then peels away and curls. More
- *     threads, in all these colours, trace the lines of the figure.
+ *  4. Long organic cotton threads in warm colours, contrasting with the
+ *     cool forms. One thread runs along every row and one down every
+ *     column: it wraps each form it reaches all the way round, often
+ *     more than once, cutting across it between turns, then travels on
+ *     to the next, so every form is
+ *     tied to its neighbours horizontally and vertically.
+ *  5. Threads in many bright colours that trace the whole contour of
+ *     the figure: every outline of its black line is followed end to
+ *     end, most of them twice.
  *
  * Format: 1080 x 1920 (9:16), 30 fps — Instagram Reel.
  *
@@ -41,58 +45,43 @@ final int     SEED         = 2026;
 
 final int PAPER = 0xFFF3EFE6;
 
-// ---------- THE WRITING ----------
-// One entry per line: cap height in px. The block is set from the top
-// margin down, each line LEADING x its cap height below the last.
-final float[] LINE_CAPS = { 150, 150, 150, 92, 92, 92, 92, 56, 56, 56, 56, 56, 56, 56 };
-final float LEADING = 1.42;
-final float MARGIN_L = 64, MARGIN_R = 64, MARGIN_T = 70;
-final float TRACKING = 0.07;                   // space between letters, x cap
-final float WORD_SPACE = 0.42;                 // space between words, x cap
-final int   WORD_MIN = 2, WORD_MAX = 7;        // letters per word
-final float EARLY_END = 0.25;                  // chance a line stops short, as text does
-final String LETTERS_UPPER = "ABCDEFGHJKMNPQRSUVWXYZ";
-final String LETTERS_LOWER = "abdefghkmnpqrsuy";
-final float BAND_MIN = 0.36, BAND_MAX = 0.6;   // share of a letter's height that is kept
+// ---------- THE GRID ----------
+final int   COLS = 6, ROWS = 10;               // 180 x 192 px cells: the grid fills the canvas
+final float FILL = 0.74;                       // a form fills this share of its cell
+final float JITTER = 0.05;                     // how far a form may sit off its cell's centre (x cell)
+final float TILT = 0.07;                       // and how far it may lean (radians)
+final String LETTERS = "ABCDEFGHJKMNPQRSUVWXYZabdefghkmnpqrsuy";
+final float BAND_MIN = 0.38, BAND_MAX = 0.6;   // share of a letter's height that is kept
+final float JOIN = 0.35;                        // how far the second piece overlaps the first (x its size)
 final float MIRROR = 0.5, TURN = 0.4;          // chance a letter is mirrored / turned over
-final float SIDEWAYS = 0.32;                    // chance a letter is laid on its side
-final float TILT = 0.05;                       // a hand's unsteadiness (radians)
-final float[] INK_ALPHAS = { 0.72, 0.86, 1.0 };
-
-// letter colour -> the contrasting thread colour that traces it
-final String[][] PAIRS = {
-  { "#1d3bff", "#ff8a00" },   // ultramarine / orange
-  { "#ffc400", "#6a2cf0" },   // yellow / violet
-  { "#00a36c", "#ff1f8f" },   // emerald / magenta
-  { "#ff4fb8", "#12b84f" },   // pink / green
-  { "#ff3b1d", "#00c2e0" },   // vermilion / cyan
-  { "#7a3cff", "#ffd400" },   // violet / yellow
-  { "#00b5d8", "#ff2a2a" }    // cyan / red
-};
+final float SIDEWAYS = 0.32;                   // chance a letter is laid on its side
+final float[] INK_ALPHAS = { 0.82, 0.92, 1.0 };
+final String[] FORM_COLORS   = { "#1d3bff", "#00a6d6", "#6a2cf0", "#00a36c", "#0f8f8f", "#3b2fb8" };   // cool
+final String[] THREAD_COLORS = { "#ff7a00", "#ffc400", "#ff1f8f", "#ff3b1d", "#ff9e2c", "#ff4fb8" };   // warm
+final String[] FIGURE_COLORS = { "#ff1f8f", "#ff7a00", "#ffc400", "#00c2e0", "#22c55e", "#6a2cf0", "#ff3b1d", "#1d3bff" };
 
 // ---------- THE FIGURE (pixels of the 1080 x 1920 drawing) ----------
 final float   DARK_MAX  = 110;                         // brightest a pixel may be and still count as black line
 final float   INK_LIGHT = 185, INK_FULL = 60;          // drawn black from INK_FULL, fading out by INK_LIGHT
 final float[] SIGNATURE = { 680, 1815, 780, 1870 };    // a black mark wholly inside this box is drawn but not traced
 final float   FIG_MIN_LENGTH = 160;                    // px; shorter outlines are not traced
-final int     FIGURE_THREADS = 30;
+final float   SECOND_PASS = 1.0;                       // chance an outline is traced a second time
 
 // ---------- THREADS ----------
 final float CONTOUR_SPACING = 3;
 final float LETTER_MIN_LENGTH = 40;
-final float OFFSET_MIN = 1, OFFSET_MAX = 6;    // distance kept from an outline (px)
-final float WOBBLE = 4;
-final float LIFT = 18;
-final float WRAP_MIN = 0.7, WRAP_MAX = 1.1;    // share of an outline it travels round
-final int   HOPS_MIN = 0, HOPS_MAX = 2;        // neighbouring forms it goes on to
-final float HOP_REACH = 150;
-final float SMALL_CAP = 70;                    // forms set smaller than this make at most one hop
-final float TRAVEL_TURN = 0.12;
-final int   PEEL_MIN = 12, PEEL_MAX = 60; 
+final int   PER_ROW = 1, PER_COL = 1;          // long threads along each row / down each column
+final float WRAP_MIN = 1.3, WRAP_MAX = 2.3;    // turns round each form it reaches
+final float SPREAD = 9;                        // how much wider each turn is than the last (px)
+final float OFFSET_MIN = 1, OFFSET_MAX = 7;    // distance kept from an outline (px)
+final float WOBBLE = 6;
+final float LIFT = 14;
+final float TRAVEL_TURN = 0.2;                 // how sharply a thread steers towards the next form
+final int   PEEL_MIN = 12, PEEL_MAX = 60;
 final float STEP_LEN = 2.2, FLOW_SCALE = 0.006, FLOW_TURN = 0.2, CURL = 0.24;
 final int   SMOOTH = 3;
-final float TW_MIN = 2.2, TW_MAX = 3.8;
-final float STAGGER = 0.65;
+final float TW_MIN = 2.4, TW_MAX = 3.6;        // grid threads
+final float FIG_TW_MIN = 2.4, FIG_TW_MAX = 3.6;// figure threads
 final int   CHUNK = 12, OVERLAP = 10;
 
 PImage bg, figureImg;
@@ -124,7 +113,7 @@ public void setup() {
     font = new java.awt.Font("SansSerif", java.awt.Font.BOLD, 1);
   }
   font = font.deriveFont(1000f);
-  setText();
+  buildGrid();
   traceForms();
   buildStrands();
 
@@ -337,85 +326,68 @@ class FigRing {
 
 class Form {
   java.awt.geom.Area area;                  // canvas pixels
-  java.awt.geom.AffineTransform toCanvas;   // from the letter's own frame
-  float bandTop, bandBottom;                // the cut, in the letter's own frame
   java.awt.Color col;
-  float[] threadCol;
-  float cap;                                // the size it is set at
+  int row, colIdx;
 }
 
-void setText() {
+// one piece of a letter: mirrored, turned or laid down, then cut to a band
+java.awt.geom.Area piece(java.awt.font.FontRenderContext frc) {
+  char letter = LETTERS.charAt(floor(random(LETTERS.length())));
+  java.awt.Shape outline = font.createGlyphVector(frc, String.valueOf(letter)).getOutline();
+  java.awt.geom.Rectangle2D b = outline.getBounds2D();
+  java.awt.geom.AffineTransform own = new java.awt.geom.AffineTransform();
+  own.translate(b.getCenterX(), b.getCenterY());
+  if (random(1) < TURN) own.rotate(PI);
+  if (random(1) < MIRROR) own.scale(-1, 1);
+  if (random(1) < SIDEWAYS) own.rotate(random(1) < 0.5 ? HALF_PI : -HALF_PI);
+  own.translate(-b.getCenterX(), -b.getCenterY());
+  java.awt.geom.Area a = new java.awt.geom.Area(own.createTransformedShape(outline));
+  java.awt.geom.Rectangle2D ab = a.getBounds2D();
+  float f = random(BAND_MIN, BAND_MAX), h = (float) ab.getHeight();
+  int where = floor(random(3));
+  float top = (float) ab.getY() + (where == 0 ? 0 : where == 1 ? (1 - f) * h * 0.5 : (1 - f) * h);
+  a.intersect(new java.awt.geom.Area(new java.awt.geom.Rectangle2D.Float((float) ab.getX() - 50, top, (float) ab.getWidth() + 100, f * h)));
+  return a;
+}
+
+void buildGrid() {
   randomSeed(SEED + 9);
   java.awt.font.FontRenderContext frc = new java.awt.font.FontRenderContext(null, true, true);
-  float y = MARGIN_T;
-  for (int li = 0; li < LINE_CAPS.length; li++) {
-    float cap = LINE_CAPS[li];
-    float s = cap / 727.0;                 // Inter's cap height is 727 units
-    float baseline = y + cap;
-    float x = MARGIN_L;
-    float lineEnd = OUT_W - MARGIN_R - (random(1) < EARLY_END ? random(0.1, 0.35) * (OUT_W - MARGIN_L - MARGIN_R) : 0);
-    boolean upper = cap > 80 || random(1) < 0.15;
-    while (true) {
-      int n = floor(random(WORD_MIN, WORD_MAX + 1));
-      String word = "";
-      float wWidth = 0;
-      for (int k = 0; k < n; k++) {
-        String pool = upper ? LETTERS_UPPER : (k == 0 && random(1) < 0.3 ? LETTERS_UPPER : LETTERS_LOWER);
-        char ch = pool.charAt(floor(random(pool.length())));
-        word += ch;
-        wWidth += (float) font.createGlyphVector(frc, String.valueOf(ch)).getLogicalBounds().getWidth() * s + TRACKING * cap;
-      }
-      if (x + wWidth > lineEnd) {
-        // shorten the word to what is left of the line; if that is less
-        // than two letters, the line is full
-        while (word.length() > 1 && x + wWidth > lineEnd) {
-          char last = word.charAt(word.length() - 1);
-          wWidth -= (float) font.createGlyphVector(frc, String.valueOf(last)).getLogicalBounds().getWidth() * s + TRACKING * cap;
-          word = word.substring(0, word.length() - 1);
-        }
-        if (x + wWidth > lineEnd || (word.length() < 2 && x > MARGIN_L)) break;
-      }
-      int pair = floor(random(PAIRS.length));
-      float[] lc = rgb(PAIRS[pair][0]);
-      java.awt.Color col = new java.awt.Color((int) lc[0], (int) lc[1], (int) lc[2], round(INK_ALPHAS[floor(random(INK_ALPHAS.length))] * 255));
-      for (int k = 0; k < word.length(); k++) {
-        char ch = word.charAt(k);
-        java.awt.Shape outline = font.createGlyphVector(frc, String.valueOf(ch)).getOutline();
-        float adv = (float) font.createGlyphVector(frc, String.valueOf(ch)).getLogicalBounds().getWidth();
-        java.awt.geom.Rectangle2D b = outline.getBounds2D();
-        // mirror and turn about the letter's centre, in its own frame
-        java.awt.geom.AffineTransform own = new java.awt.geom.AffineTransform();
-        own.translate(b.getCenterX(), b.getCenterY());
-        if (random(1) < TURN) own.rotate(PI);
-        if (random(1) < MIRROR) own.scale(-1, 1);
-        if (random(1) < SIDEWAYS) own.rotate(random(1) < 0.5 ? HALF_PI : -HALF_PI);
-        own.translate(-b.getCenterX(), -b.getCenterY());
-        java.awt.geom.Area a = new java.awt.geom.Area(own.createTransformedShape(outline));
-        // keep a band of its height: the top, the middle or the bottom
-        float f = random(BAND_MIN, BAND_MAX);
-        float h = (float) b.getHeight();
-        int where = floor(random(3));
-        float top = (float) b.getY() + (where == 0 ? 0 : where == 1 ? (1 - f) * h * 0.5 : (1 - f) * h);
-        Form fm = new Form();
-        fm.bandTop = top;
-        fm.bandBottom = top + f * h;
-        a.intersect(new java.awt.geom.Area(new java.awt.geom.Rectangle2D.Float((float) b.getX() - 50, top, (float) b.getWidth() + 100, f * h)));
-        // place on the baseline, with a hand's unsteadiness
-        fm.toCanvas = new java.awt.geom.AffineTransform();
-        fm.toCanvas.translate(x, baseline + random(-0.03, 0.03) * cap);
-        fm.toCanvas.rotate(random(-TILT, TILT));
-        fm.toCanvas.scale(s, s);
-        fm.area = a.createTransformedArea(fm.toCanvas);
-        fm.col = col;
-        fm.cap = cap;
-        fm.threadCol = rgb(PAIRS[pair][1]);
-        if (!fm.area.isEmpty()) forms.add(fm);
-        x += adv * s + TRACKING * cap;
-      }
-      x += WORD_SPACE * cap;
-      if (word.length() < n) break;
+  float cw = OUT_W / (float) COLS, ch = OUT_H / (float) ROWS;
+  for (int r = 0; r < ROWS; r++) {
+    for (int c = 0; c < COLS; c++) {
+      // two letter pieces, fused: the second sits against one side of the first
+      java.awt.geom.Area a = piece(frc);
+      java.awt.geom.Area p2 = piece(frc);
+      java.awt.geom.Rectangle2D b1 = a.getBounds2D(), b2 = p2.getBounds2D();
+      int side = floor(random(4));
+      double dx = 0, dy = 0;
+      if (side == 0) dx = b1.getMaxX() - b2.getMinX() - JOIN * b2.getWidth();      // to the right
+      if (side == 1) dx = b1.getMinX() - b2.getMaxX() + JOIN * b2.getWidth();      // to the left
+      if (side == 2) dy = b1.getMaxY() - b2.getMinY() - JOIN * b2.getHeight();     // below
+      if (side == 3) dy = b1.getMinY() - b2.getMaxY() + JOIN * b2.getHeight();     // above
+      if (side < 2) dy = b1.getCenterY() - b2.getCenterY() + random(-0.25, 0.25) * b1.getHeight();
+      else dx = b1.getCenterX() - b2.getCenterX() + random(-0.25, 0.25) * b1.getWidth();
+      p2.transform(java.awt.geom.AffineTransform.getTranslateInstance(dx, dy));
+      a.add(p2);
+      if (a.isEmpty()) continue;
+      java.awt.geom.Rectangle2D ab;
+      // scale it to fill its cell, centred, with a little looseness
+      ab = a.getBounds2D();
+      float k = FILL * min(cw / (float) ab.getWidth(), ch / (float) ab.getHeight());
+      java.awt.geom.AffineTransform place = new java.awt.geom.AffineTransform();
+      place.translate((c + 0.5 + random(-JITTER, JITTER)) * cw, (r + 0.5 + random(-JITTER, JITTER)) * ch);
+      place.rotate(random(-TILT, TILT));
+      place.scale(k, k);
+      place.translate(-ab.getCenterX(), -ab.getCenterY());
+      Form fm = new Form();
+      fm.area = a.createTransformedArea(place);
+      float[] fc = rgb(FORM_COLORS[floor(random(FORM_COLORS.length))]);
+      fm.col = new java.awt.Color((int) fc[0], (int) fc[1], (int) fc[2], round(INK_ALPHAS[floor(random(INK_ALPHAS.length))] * 255));
+      fm.row = r;
+      fm.colIdx = c;
+      forms.add(fm);
     }
-    y += cap * LEADING;
   }
 }
 
@@ -461,7 +433,7 @@ void traceForms() {
       it.next();
     }
   }
-  println(forms.size() + " written forms, " + rings.size() + " outlines");
+  println(forms.size() + " forms, " + rings.size() + " outlines");
 }
 
 Ring resample(ArrayList<float[]> ring, Form fm) {
@@ -521,84 +493,135 @@ float[] rgb(String hx) { return new float[] { unhex(hx.substring(1, 3)), unhex(h
 void buildStrands() {
   randomSeed(SEED + 6);
   noiseSeed(SEED + 6);
-  // every written form is traced by its own thread, in its contrasting colour
-  boolean[] done = new boolean[forms.size()];
-  for (Ring r : rings) {
-    if (done[r.form]) continue;
-    done[r.form] = true;
-    strands.add(colour(letterStrand(r), forms.get(r.form).threadCol));
+  // the outer outline of each form: the longest of its rings
+  Ring[] main = new Ring[forms.size()];
+  for (Ring r : rings) if (main[r.form] == null || r.pts.length > main[r.form].pts.length) main[r.form] = r;
+  Ring[][] at = new Ring[ROWS][COLS];
+  for (int i = 0; i < forms.size(); i++) at[forms.get(i).row][forms.get(i).colIdx] = main[i];
+  float cw = OUT_W / (float) COLS, ch = OUT_H / (float) ROWS;
+
+  // along every row
+  for (int r = 0; r < ROWS; r++) {
+    for (int t = 0; t < PER_ROW; t++) {
+      boolean ltr = (r + t) % 2 == 0;
+      ArrayList<Ring> path = new ArrayList<Ring>();
+      for (int c = 0; c < COLS; c++) {
+        Ring ring = at[r][ltr ? c : COLS - 1 - c];
+        if (ring != null) path.add(ring);
+      }
+      float y = (r + 0.5 + random(-0.3, 0.3)) * ch;
+      strands.add(longThread(path, ltr ? -40 : OUT_W + 40, y, ltr ? OUT_W + 40 : -40, y + random(-60, 60)));
+    }
   }
-  // and the figure, in all the thread colours
-  float total = 0;
-  for (FigRing r : figureRings) total += r.weight;
-  for (int i = 0; i < FIGURE_THREADS && figureRings.size() > 0; i++) {
-    float pk = random(total);
-    FigRing ring = figureRings.get(0);
-    for (FigRing r : figureRings) { pk -= r.weight; if (pk < 0) { ring = r; break; } }
-    strands.add(colour(figureStrand(ring), rgb(PAIRS[floor(random(PAIRS.length))][1])));
+  // down every column
+  for (int c = 0; c < COLS; c++) {
+    for (int t = 0; t < PER_COL; t++) {
+      boolean down = (c + t) % 2 == 0;
+      ArrayList<Ring> path = new ArrayList<Ring>();
+      for (int r = 0; r < ROWS; r++) {
+        Ring ring = at[down ? r : ROWS - 1 - r][c];
+        if (ring != null) path.add(ring);
+      }
+      float x = (c + 0.5 + random(-0.3, 0.3)) * cw;
+      strands.add(longThread(path, x, down ? -40 : OUT_H + 40, x + random(-60, 60), down ? OUT_H + 40 : -40));
+    }
   }
-  println(strands.size() + " threads");
+  int gridThreads = strands.size();
+
+  // the figure: every stretch of every outline, end to end
+  for (FigRing ring : figureRings) {
+    int n = ring.pts.length;
+    int first = -1;
+    for (int k = 0; k < n; k++) if (!ring.ok[k]) { first = k; break; }
+    ArrayList<int[]> runs = new ArrayList<int[]>();       // start, length
+    if (first == -1) runs.add(new int[] { floor(random(n)), n + 6 });
+    else {
+      int len = 0, start = -1;
+      for (int s = 0; s <= n; s++) {
+        int i = (first + s) % n;
+        if (s < n && ring.ok[i]) { if (start < 0) start = i; len++; }
+        else { if (len >= 12) runs.add(new int[] { start, len }); start = -1; len = 0; }
+      }
+    }
+    for (int[] run : runs) {
+      strands.add(figureThread(ring, run[0], run[1], 1));
+      if (random(1) < SECOND_PASS) strands.add(figureThread(ring, (run[0] + run[1] - 1) % n, run[1], -1));
+    }
+  }
+  println(gridThreads + " long grid threads, " + (strands.size() - gridThreads) + " figure threads");
 }
 
-// follows a ring from index start at a breathing distance; returns the last index
-int follow(ArrayList<float[]> pts, float[][] rp, float[][] rn, boolean[] ok, int start, float off, float nz, boolean lift) {
-  int n = rp.length;
-  int dir = random(1) < 0.5 ? 1 : -1;
-  int steps = max(8, floor(n * random(WRAP_MIN, WRAP_MAX)));
-  int idx = start;
-  for (int k = 0; k < steps; k++) {
-    int nx = ((start + dir * k) % n + n) % n;
-    if (!ok[nx] && k > 3) break;
-    idx = nx;
-    float l = lift ? min(1, k / LIFT) : 1;
-    float o = max(1, (off + (noise(k * 0.03, nz) - 0.5) * 2 * WOBBLE) * l);
-    pts.add(new float[] { rp[idx][0] + rn[idx][0] * o, rp[idx][1] + rn[idx][1] * o });
-  }
-  return idx;
-}
-
-Strand letterStrand(Ring ring) {
+// One long thread: from (x0, y0) to each ring in turn, wrapping it, then on to (x1, y1).
+Strand longThread(ArrayList<Ring> path, float x0, float y0, float x1, float y1) {
   float nz = random(1000);
   float off = random(OFFSET_MIN, OFFSET_MAX);
   ArrayList<float[]> pts = new ArrayList<float[]>();
-  int s0 = floor(random(ring.pts.length));
-  for (int t = 0; t < 60 && !ring.ok[s0]; t++) s0 = floor(random(ring.pts.length));
-  follow(pts, ring.pts, ring.nrm, ring.ok, s0, off, nz, true);
-  int hops = floor(random(HOPS_MIN, HOPS_MAX + 1));
-  if (forms.get(ring.form).cap < SMALL_CAP) hops = min(hops, 1);   // small text: shorter journeys
-  Ring here = ring;
-  for (int h = 0; h < hops; h++) {
+  pts.add(new float[] { x0 - (x1 - x0) * 0.01, y0 - (y1 - y0) * 0.01 });
+  pts.add(new float[] { x0, y0 });
+  for (Ring ring : path) {
     float[] p = pts.get(pts.size() - 1);
-    Ring next = neighbour(here, p[0], p[1]);
-    if (next == null) break;
     int best = 0;
     float bd = 1e9f;
-    for (int k = 0; k < next.pts.length; k += 2) {
-      if (!next.ok[k]) continue;
-      float d = dist(p[0], p[1], next.pts[k][0], next.pts[k][1]);
+    for (int k = 0; k < ring.pts.length; k++) {
+      float d = dist(p[0], p[1], ring.pts[k][0], ring.pts[k][1]);
       if (d < bd) { bd = d; best = k; }
     }
-    travel(pts, next.pts[best][0] + next.nrm[best][0] * off, next.pts[best][1] + next.nrm[best][1] * off, nz);
-    follow(pts, next.pts, next.nrm, next.ok, best, off, nz, false);
-    here = next;
+    travel(pts, ring.pts[best][0] + ring.nrm[best][0] * off, ring.pts[best][1] + ring.nrm[best][1] * off, nz);
+    wrap(pts, ring, best, random(WRAP_MIN, WRAP_MAX), off, nz);
   }
-  return finish(pts, nz);
+  travel(pts, x1, y1, nz);
+  Strand st = finish(pts, nz, TW_MIN, TW_MAX);
+  st.start = random(0, GROW_FRAMES * 0.2);
+  st.dur = GROW_FRAMES - st.start;
+  return colour(st, rgb(THREAD_COLORS[floor(random(THREAD_COLORS.length))]));
 }
 
-Strand figureStrand(FigRing ring) {
+// Round a ring from index start, `turns` times in all, at a breathing
+// distance; every half turn or so it cuts across the form to another
+// point of its edge and carries on from there, so the loops tangle.
+void wrap(ArrayList<float[]> pts, Ring ring, int start, float turns, float off, float nz) {
+  int n = ring.pts.length;
+  int dir = random(1) < 0.5 ? 1 : -1;
+  int total = floor(n * turns), done = 0, i0 = start;
+  while (done < total) {
+    int run = min(total - done, max(10, floor(n * random(0.35, 0.75))));
+    for (int k = 0; k < run; k++) {
+      int i = ((i0 + dir * k) % n + n) % n;
+      float o = max(1, off + (noise((done + k) * 0.05, nz) - 0.5) * 2 * WOBBLE + (done + k) / (float) n * SPREAD);
+      pts.add(new float[] { ring.pts[i][0] + ring.nrm[i][0] * o, ring.pts[i][1] + ring.nrm[i][1] * o });
+    }
+    done += run;
+    if (done >= total) break;
+    // across the form
+    i0 = ((i0 + dir * run + floor(random(0.3, 0.7) * n)) % n + n) % n;
+    if (random(1) < 0.5) dir = -dir;
+    travel(pts, ring.pts[i0][0] + ring.nrm[i0][0] * off, ring.pts[i0][1] + ring.nrm[i0][1] * off, nz);
+  }
+}
+
+// One stretch of the figure's outline, end to end.
+Strand figureThread(FigRing ring, int start, int len, int dir) {
   float nz = random(1000);
+  float off = random(2, 7);
+  int n = ring.pts.length;
   ArrayList<float[]> pts = new ArrayList<float[]>();
-  int s0 = floor(random(ring.pts.length));
-  for (int t = 0; t < 60 && !ring.ok[s0]; t++) s0 = floor(random(ring.pts.length));
-  follow(pts, ring.pts, ring.nrm, ring.ok, s0, random(3, 10), nz, true);
-  return finish(pts, nz);
+  for (int k = 0; k < len; k++) {
+    int i = ((start + dir * k) % n + n) % n;
+    float lift = min(1, k / LIFT);
+    float o = max(1, (off + (noise(k * 0.03, nz) - 0.5) * 2 * WOBBLE) * lift);
+    pts.add(new float[] { ring.pts[i][0] + ring.nrm[i][0] * o, ring.pts[i][1] + ring.nrm[i][1] * o });
+  }
+  Strand st = finish(pts, nz, FIG_TW_MIN, FIG_TW_MAX);
+  st.start = random(0, GROW_FRAMES * 0.55);
+  st.dur = GROW_FRAMES - st.start;
+  return colour(st, rgb(FIGURE_COLORS[floor(random(FIGURE_COLORS.length))]));
 }
 
 // steer towards a point, wandering a little on the way
 void travel(ArrayList<float[]> pts, float tx, float ty, float nz) {
   float[] p = pts.get(pts.size() - 1), q = pts.get(max(0, pts.size() - 3));
   float x = p[0], y = p[1], a = atan2(p[1] - q[1], p[0] - q[0]);
-  for (int j = 0; j < 500 && dist(x, y, tx, ty) > STEP_LEN * 2; j++) {
+  for (int j = 0; j < 900 && dist(x, y, tx, ty) > STEP_LEN * 2; j++) {
     float da = atan2(ty - y, tx - x) - a;
     while (da > PI) da -= TWO_PI;
     while (da < -PI) da += TWO_PI;
@@ -610,7 +633,7 @@ void travel(ArrayList<float[]> pts, float tx, float ty, float nz) {
 }
 
 // peel away into the current, end in a curl, and soften the corners
-Strand finish(ArrayList<float[]> pts, float nz) {
+Strand finish(ArrayList<float[]> pts, float nz, float twMin, float twMax) {
   if (pts.size() < 2) pts.add(new float[] { pts.get(0)[0] + 1, pts.get(0)[1] });
   float[] last = pts.get(pts.size() - 1), prev = pts.get(pts.size() - 2);
   float x = last[0], y = last[1], a = atan2(last[1] - prev[1], last[0] - prev[0]);
@@ -630,7 +653,7 @@ Strand finish(ArrayList<float[]> pts, float nz) {
   st.y = new float[m];
   st.fuzzLen = new float[m];
   st.fuzzAng = new float[m];
-  st.tw = random(TW_MIN, TW_MAX);
+  st.tw = random(twMin, twMax);
   for (int k = 0; k < m; k++) {
     float sx = 0, sy = 0;
     int c = 0;
@@ -640,8 +663,6 @@ Strand finish(ArrayList<float[]> pts, float nz) {
     st.fuzzLen[k] = random(1) < 0.3 ? random(st.tw * 0.8, st.tw * 2.6) * (random(1) < 0.5 ? 1 : -1) : 0;
     st.fuzzAng[k] = random(-0.9, 0.9);
   }
-  st.start = random(GROW_FRAMES * STAGGER);
-  st.dur = max(30, GROW_FRAMES - st.start);
   return st;
 }
 
@@ -652,13 +673,6 @@ Strand colour(Strand st, float[] c) {
   st.twist = shade(c, 0.42);
   st.fuzz = tint(c, 0.25);
   return st;
-}
-
-// a random outline of another form within HOP_REACH
-Ring neighbour(Ring from, float x, float y) {
-  ArrayList<Ring> near = new ArrayList<Ring>();
-  for (Ring r : rings) if (r.form != from.form && dist(x, y, r.cx, r.cy) < HOP_REACH) near.add(r);
-  return near.size() == 0 ? null : near.get(floor(random(near.size())));
 }
 
 int revealAt(Strand st, float frame) {
