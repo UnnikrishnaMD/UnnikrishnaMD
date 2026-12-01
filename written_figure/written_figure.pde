@@ -5,22 +5,25 @@
  *
  * Layers, bottom to top:
  *  1. Paper.
- *  2. A grid of abstract letter forms, 4 x 13, spread evenly over the
- *     whole canvas, one form to a cell. The 52 forms are the 52 letters
- *     of Inter Black, A-Z and a-z, each used once, upright and never
- *     flipped, all at one size like set type. Each is cut to a band of
- *     its height and a slice of its width, so the page looks as if
- *     it is trying to say something and never does. Every form has its
- *     own colour, chosen from fourteen hues to contrast with the two
- *     threads that cross it; where a form lies on the body it is printed
- *     in a lighter shade of that colour.
+ *  2. A grid of abstract letter forms, 6 x 8, spread evenly over the
+ *     whole canvas, one form to a cell. The 48 forms are 48 letters of
+ *     Inter Black (A-Z and a-z, leaving out I, i, j and l, which crop to
+ *     plain bars), each used once, upright and never flipped, all at one
+ *     size like set type, each cut to a band of its height and a slice
+ *     of its width, so the page looks as if it is trying to say
+ *     something and never does. No two forms share a colour, and no
+ *     thread shares a colour with a form or with another thread. Each
+ *     form's colour keeps its distance in hue from the threads that
+ *     cross it; where a form lies on the body it prints lighter. The
+ *     grid and its threads sit slightly out of focus, behind the figure.
  *  3. The human figure from data/background.jpg, in black line only.
- *  4. Long organic cotton threads. One runs along every row and two
- *     down every column: each wraps every form it reaches, often more
+ *  4. Long organic cotton threads, softened like the grid. One runs
+ *     along every row and one down every column: each wraps every form it reaches, often more
  *     than once, cutting across it between turns, then travels on to
  *     the next, so every form is tied to its neighbours horizontally
  *     and vertically.
- *  5. Threads in many colours and thicknesses that trace the whole contour of
+ *  5. In sharp focus and on top of everything, heavier threads with
+ *     deep shadows, in many colours and thicknesses, that trace the whole contour of
  *     the figure: every outline of its black line is followed end to
  *     end, most of them twice.
  *
@@ -48,22 +51,25 @@ final int     SEED         = 2026;
 final int PAPER = 0xFFF3EFE6;
 
 // ---------- THE GRID ----------
-final int   COLS = 4, ROWS = 13;               // 52 cells, one for each letter: the grid fills the canvas
-final String LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";   // each used once
-final float CAP = 185;                         // the type size: cap height in px, the same for every letter
-final float BAND_MIN = 0.34, BAND_MAX = 0.52;  // share of a letter's height that is kept
-final float SLICE_MIN = 0.55, SLICE_MAX = 0.8; // and of its width
+final int   COLS = 6, ROWS = 8;                // 48 cells, one for each letter: the grid fills the canvas
+final String LETTERS = "ABCDEFGHJKLMNOPQRSTUVWXYZabcdefghkmnopqrstuvwxyz";   // 48 letters, each used once
+final float CAP = 168;                         // the type size: cap height in px, the same for every letter
+final float BAND_MIN = 0.3, BAND_MAX = 0.47;   // share of a letter's height that is kept
+final float SLICE_MIN = 0.5, SLICE_MAX = 0.72; // and of its width
 final float JITTER = 0.06;                     // how far a form may sit off its cell's centre (x cell)
 final float[] INK_ALPHAS = { 0.86, 0.94, 1.0 };
 final float BODY_SHADE = 0.38;                 // a form's strength where it lies on the body (1 = no change)
 final float GAP_CLOSE = 14; 
-final float MIN_HUE_GAP = 45;                 // degrees of hue a form keeps from its threads' colours                   // px: breaks in the figure's line narrower than twice this count as closed
-// fourteen hues for the forms, used about equally; each form takes one that contrasts with its threads
-final String[] FORM_COLORS = { "#1d3bff", "#00a6d6", "#6a2cf0", "#00a36c", "#0f8f8f", "#ff7a00", "#ffc400",
-                               "#ff1f8f", "#e11d48", "#8bc34a", "#b06cff", "#ff4fb8", "#14b8a6", "#7a4a1f" };
-final String[] THREAD_COLORS = { "#ff7a00", "#ffc400", "#ff1f8f", "#ff3b1d", "#1d3bff", "#00b5d8", "#22c55e", "#6a2cf0" };
-final String[] FIGURE_COLORS = { "#ff1f8f", "#ff7a00", "#ffc400", "#00c2e0", "#22c55e", "#6a2cf0", "#ff3b1d", "#1d3bff",
-                                 "#14b8a6", "#e11d48", "#8bc34a", "#b06cff", "#ff9e2c", "#0f8f8f" };
+// px: breaks in the figure's line narrower than twice this count as closed
+final float MIN_HUE_GAP = 50;                  // degrees of hue a form keeps from its threads' colours
+// Colours are never repeated: colour n of an endless sequence that steps
+// round the hue circle by the golden angle, through three strengths.
+final float[] COLOUR_SAT = { 0.92, 0.72, 0.98 };
+final float[] COLOUR_BRI = { 0.95, 0.84, 0.72 };
+
+// ---------- DEPTH OF FIELD ----------
+final float GRID_BLUR = 1.2;                   // softening of the letter grid and its threads (px)
+final float GRID_THREAD_ALPHA = 0.9;           // how far the grid threads step back (1 = not at all)
 
 // ---------- THE FIGURE (pixels of the 1080 x 1920 drawing) ----------
 final float   DARK_MAX  = 110;                         // brightest a pixel may be and still count as black line
@@ -75,7 +81,7 @@ final float   SECOND_PASS = 1.0;                       // chance an outline is t
 // ---------- THREADS ----------
 final float CONTOUR_SPACING = 3;
 final float LETTER_MIN_LENGTH = 40;
-final int   PER_ROW = 1, PER_COL = 2;          // long threads along each row / down each column
+final int   PER_ROW = 1, PER_COL = 1;          // long threads along each row / down each column
 final float WRAP_MIN = 0.9, WRAP_MAX = 1.5;    // turns round each form it reaches
 final float SPREAD = 5;                        // how much wider each turn is than the last (px)
 final float OFFSET_MIN = 2, OFFSET_MAX = 8;    // distance kept from an outline (px)
@@ -85,20 +91,22 @@ final float TRAVEL_TURN = 0.2;                 // how sharply a thread steers to
 final int   PEEL_MIN = 12, PEEL_MAX = 60;
 final float STEP_LEN = 2.2, FLOW_SCALE = 0.006, FLOW_TURN = 0.2, CURL = 0.24;
 final int   SMOOTH = 3;
-final float TW_MIN = 2.4, TW_MAX = 3.6;        // grid threads
-final float FIG_TW_MIN = 1.0, FIG_TW_MAX = 5.2;// figure threads: from fine to heavy
+final float TW_MIN = 1.8, TW_MAX = 2.8;        // grid threads
+final float FIG_TW_MIN = 2.2, FIG_TW_MAX = 6.8;// figure threads: from fine to heavy
+final float FIG_SHADOW = 2.6;                   // their shadow, against 1 for the grid threads
 final int   CHUNK = 12, OVERLAP = 10;
 
 PImage bg, figureImg;
 boolean[] onBody;                  // the body and its contour: forms are lighter here
-int[][] rowThread, colThread;      // the colour index of each row's and each column's threads
+float[][][] rowThread, colThread;  // the colour of each row's and each column's threads
+int nextColour = 0;                // the next unused colour of the sequence
 boolean[] dark, figInk;
 java.awt.Font font;
 ArrayList<Form> forms = new ArrayList<Form>();
 ArrayList<Ring> rings = new ArrayList<Ring>();
 ArrayList<FigRing> figureRings = new ArrayList<FigRing>();
 ArrayList<Strand> strands = new ArrayList<Strand>();
-PGraphics base, threadLayer;
+PGraphics base, gridThreads, figThreads;
 
 public void settings() {
   size(OUT_W, OUT_H);
@@ -130,26 +138,32 @@ public void setup() {
   drawBase(base);
   base.endDraw();
 
-  threadLayer = createGraphics(OUT_W, OUT_H);
-  threadLayer.beginDraw();
-  threadLayer.clear();
-  threadLayer.endDraw();
+  gridThreads = createGraphics(OUT_W, OUT_H);
+  gridThreads.beginDraw();
+  gridThreads.clear();
+  gridThreads.endDraw();
+  figThreads = createGraphics(OUT_W, OUT_H);
+  figThreads.beginDraw();
+  figThreads.clear();
+  figThreads.endDraw();
 }
 
 public void draw() {
   int f = frameCount - 1;
   float tt = f - INTRO_FRAMES;
-  threadLayer.beginDraw();
+  gridThreads.beginDraw();
+  figThreads.beginDraw();
   for (Strand st : strands) {
     int target = revealAt(st, tt);
     if (target > st.drawn) {
-      drawThread(threadLayer, st, st.drawn, target);
+      drawThread(st.figure ? figThreads : gridThreads, st, st.drawn, target);
       st.drawn = target;
     }
   }
-  threadLayer.endDraw();
+  gridThreads.endDraw();
+  figThreads.endDraw();
   image(base, 0, 0);
-  image(threadLayer, 0, 0);
+  compose(g, gridThreads, figThreads);
 
   if (RECORD) saveFrame("frames/reel-####.png");
   if (f >= INTRO_FRAMES + GROW_FRAMES + HOLD_FRAMES) {
@@ -344,16 +358,17 @@ void buildGrid() {
   float cw = OUT_W / (float) COLS, ch = OUT_H / (float) ROWS;
   float k = CAP / 727.0;                     // Inter's cap height is 727 units: one size for all
   // the threads' colours come first, so each form can contrast with its own two
-  rowThread = new int[ROWS][PER_ROW];
-  colThread = new int[COLS][PER_COL];
-  for (int r = 0; r < ROWS; r++) for (int t = 0; t < PER_ROW; t++) rowThread[r][t] = floor(random(THREAD_COLORS.length));
-  for (int c = 0; c < COLS; c++) for (int t = 0; t < PER_COL; t++) colThread[c][t] = floor(random(THREAD_COLORS.length));
+  // the forms take colours 0 .. 47 of the sequence; threads take the rest
+  ArrayList<float[]> pool = new ArrayList<float[]>();
+  for (int i = 0; i < ROWS * COLS; i++) pool.add(nextUniqueColour());
+  rowThread = new float[ROWS][PER_ROW][];
+  colThread = new float[COLS][PER_COL][];
+  for (int r = 0; r < ROWS; r++) for (int t = 0; t < PER_ROW; t++) rowThread[r][t] = nextUniqueColour();
+  for (int c = 0; c < COLS; c++) for (int t = 0; t < PER_COL; t++) colThread[c][t] = nextUniqueColour();
   // every letter once, in a shuffled order
   IntList order = new IntList();
   for (int i = 0; i < LETTERS.length(); i++) order.append(i);
   order.shuffle(this);
-  int[][] used = new int[ROWS][COLS];
-  int[] count = new int[FORM_COLORS.length];
   for (int r = 0; r < ROWS; r++) {
     for (int c = 0; c < COLS; c++) {
       int idx = r * COLS + c;
@@ -378,25 +393,17 @@ void buildGrid() {
       place.translate(-ab.getCenterX(), -ab.getCenterY());
       Form fm = new Form();
       fm.area = a.createTransformedArea(place);
-      // a colour that contrasts with this cell's threads, differs from its
-      // neighbours, and has been used least so far
-      int best = -1;
-      float bestScore = 1e9f;
-      for (int pass = 0; pass < 2 && best < 0; pass++) {
-        for (int i = 0; i < FORM_COLORS.length; i++) {
-          if ((c > 0 && used[r][c - 1] == i) || (r > 0 && used[r - 1][c] == i)) continue;
-          float gap = 999;
-          for (int t = 0; t < PER_ROW; t++) gap = min(gap, hueGap(FORM_COLORS[i], THREAD_COLORS[rowThread[r][t]]));
-          for (int t = 0; t < PER_COL; t++) gap = min(gap, hueGap(FORM_COLORS[i], THREAD_COLORS[colThread[c][t]]));
-          if (pass == 0 && gap < MIN_HUE_GAP) continue;
-          float score = count[i] + random(0, 0.9);
-          if (score < bestScore) { bestScore = score; best = i; }
-        }
+      // of the colours not yet used, the one furthest in hue from this cell's threads
+      int best = 0;
+      float bestGap = -1;
+      for (int i = 0; i < pool.size(); i++) {
+        float gap = 999;
+        for (int t = 0; t < PER_ROW; t++) gap = min(gap, hueGap(pool.get(i), rowThread[r][t]));
+        for (int t = 0; t < PER_COL; t++) gap = min(gap, hueGap(pool.get(i), colThread[c][t]));
+        gap = min(gap, MIN_HUE_GAP) + random(0, 12);    // far enough is enough: keep the order loose
+        if (gap > bestGap) { bestGap = gap; best = i; }
       }
-      if (best < 0) best = floor(random(FORM_COLORS.length));
-      count[best]++;
-      used[r][c] = best;
-      float[] fc = rgb(FORM_COLORS[best]);
+      float[] fc = pool.remove(best);
       fm.col = new java.awt.Color((int) fc[0], (int) fc[1], (int) fc[2], round(INK_ALPHAS[floor(random(INK_ALPHAS.length))] * 255));
       fm.row = r;
       fm.colIdx = c;
@@ -406,12 +413,20 @@ void buildGrid() {
 }
 
 // distance between two colours' hues, in degrees (0 - 180)
-float hueGap(String a, String b) {
-  float[] ca = rgb(a), cb = rgb(b);
+float hueGap(float[] ca, float[] cb) {
   float[] ha = java.awt.Color.RGBtoHSB((int) ca[0], (int) ca[1], (int) ca[2], null);
   float[] hb = java.awt.Color.RGBtoHSB((int) cb[0], (int) cb[1], (int) cb[2], null);
   float d = abs(ha[0] - hb[0]) * 360;
   return min(d, 360 - d);
+}
+
+// the next colour of a sequence that never repeats: the hue steps round
+// the circle by the golden angle, and strength cycles through three levels
+float[] nextUniqueColour() {
+  int i = nextColour++;
+  float h = ((i * 137.50776) % 360) / 360.0;
+  int c = java.awt.Color.HSBtoRGB(h, COLOUR_SAT[i % 3], COLOUR_BRI[(i / 3) % 3]);
+  return new float[] { (c >> 16) & 255, (c >> 8) & 255, c & 255 };
 }
 
 // Where the body is: flood the paper from the frame's edge without
@@ -495,6 +510,7 @@ void drawBase(PGraphics pg) {
     }
   }
   layer.updatePixels();
+  layer.filter(BLUR, GRID_BLUR * sc);           // the grid sits a little out of focus
   pg.background(PAPER);
   pg.image(layer, 0, 0);
   pg.pushMatrix();
@@ -581,6 +597,8 @@ class Strand {
   float[] x, y, fuzzLen, fuzzAng;
   int edge, body, light, twist, fuzz;
   float tw, start, dur;
+  float shadow = 1;          // strength of its shadow
+  boolean figure;            // a figure thread: drawn sharp, on top
   int drawn;
 }
 
@@ -650,7 +668,7 @@ void buildStrands() {
 }
 
 // One long thread: from (x0, y0) to each ring in turn, wrapping it, then on to (x1, y1).
-Strand longThread(ArrayList<Ring> path, float x0, float y0, float x1, float y1, int colourIdx) {
+Strand longThread(ArrayList<Ring> path, float x0, float y0, float x1, float y1, float[] col) {
   float nz = random(1000);
   float off = random(OFFSET_MIN, OFFSET_MAX);
   ArrayList<float[]> pts = new ArrayList<float[]>();
@@ -671,7 +689,7 @@ Strand longThread(ArrayList<Ring> path, float x0, float y0, float x1, float y1, 
   Strand st = finish(pts, nz, TW_MIN, TW_MAX);
   st.start = random(0, GROW_FRAMES * 0.2);
   st.dur = GROW_FRAMES - st.start;
-  return colour(st, rgb(THREAD_COLORS[colourIdx]));
+  return colour(st, col);
 }
 
 // Round a ring from index start, `turns` times in all, at a breathing
@@ -712,7 +730,9 @@ Strand figureThread(FigRing ring, int start, int len, int dir) {
   Strand st = finish(pts, nz, FIG_TW_MIN, FIG_TW_MAX);
   st.start = random(0, GROW_FRAMES * 0.55);
   st.dur = GROW_FRAMES - st.start;
-  return colour(st, rgb(FIGURE_COLORS[floor(random(FIGURE_COLORS.length))]));
+  st.figure = true;
+  st.shadow = FIG_SHADOW;
+  return colour(st, nextUniqueColour());           // a colour no other thread or form has
 }
 
 // steer towards a point, wandering a little on the way
@@ -803,12 +823,13 @@ void drawThread(PGraphics g, Strand st, int a, int b) {
 
     // shadow
     g.strokeCap(SQUARE);
-    g.stroke(0, 22);
+    float sh = st.shadow, so = sqrt(sh);
+    g.stroke(0, min(255, 22 * sh));
     g.strokeWeight(tw * 1.8);
-    poly(g, st, s, e, tw * 0.30, tw * 0.44);
-    g.stroke(0, 34);
+    poly(g, st, s, e, tw * 0.30 * so, tw * 0.44 * so);
+    g.stroke(0, min(255, 34 * sh));
     g.strokeWeight(tw * 1.2);
-    poly(g, st, s, e, tw * 0.22, tw * 0.32);
+    poly(g, st, s, e, tw * 0.22 * so, tw * 0.32 * so);
 
     // fibres that escape the twist
     g.strokeCap(ROUND);
@@ -859,11 +880,27 @@ void drawThread(PGraphics g, Strand st, int a, int b) {
 
 void saveStill() {
   PGraphics big = createGraphics(OUT_W * STILL_SCALE, OUT_H * STILL_SCALE);
+  PGraphics gt = createGraphics(big.width, big.height), ft = createGraphics(big.width, big.height);
+  gt.beginDraw(); gt.clear();
+  ft.beginDraw(); ft.clear();
+  for (Strand st : strands) drawThread(st.figure ? ft : gt, st, 0, st.x.length - 1);
+  gt.endDraw();
+  ft.endDraw();
   big.beginDraw();
   drawBase(big);
-  for (Strand st : strands) drawThread(big, st, 0, st.x.length - 1);
+  compose(big, gt, ft);
   big.endDraw();
   big.save(sketchPath("output/written_figure_" + big.width + "x" + big.height + ".png"));
+}
+
+// the grid's threads softened and set back, then the figure's threads sharp on top
+void compose(PGraphics g, PGraphics gt, PGraphics ft) {
+  PImage soft = gt.get();
+  soft.filter(BLUR, GRID_BLUR * g.width / (float) OUT_W);
+  g.tint(255, 255 * GRID_THREAD_ALPHA);
+  g.image(soft, 0, 0, g.width, g.height);
+  g.noTint();
+  g.image(ft, 0, 0, g.width, g.height);
 }
 
 void makeMovie() {
